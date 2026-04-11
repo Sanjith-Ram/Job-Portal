@@ -1,0 +1,37 @@
+#  node modules (both frontend + backend)
+
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+#  environment variables (VERY IMPORTANT)
+
+.env
+backend/.env
+frontend/.env
+
+#  logs
+
+*.log
+logs/
+
+#  build folders
+
+dist/
+build/
+.next/
+
+#  OS files
+
+.DS_Store
+Thumbs.db
+
+#  editor files
+
+.vscode/
+.idea/
+
+#  misc
+
+coverage/
+*.tsbuildinfo

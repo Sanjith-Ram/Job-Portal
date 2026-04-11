@@ -1,0 +1,134 @@
+import React from "react";
+import { useState } from "react";
+import NavBar from "../shared/Navbar";
+import { Label } from "../ui/label";
+import { Input } from "../ui/input";
+import { RadioGroup } from "../ui/radio-group";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "../ui/button";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import axios from "../utils/axios";
+import { useDispatch, useSelector } from "react-redux";
+import { setLoading, setUser } from "../redux/authSlice";
+
+function Login() {
+  const navigate = useNavigate();
+  const [input, setInput] = useState({
+    email: "",
+    password: "",
+    role: "",
+  });
+
+  const dispatch = useDispatch();
+  const loading = useSelector((state) => state.auth.loading);
+  const [showStatus, setShowStatus] = useState(false);
+
+  const onChangingInput = (e) => {
+    setInput((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+  const submitHandler = async (e) => {
+    e.preventDefault();
+    try {
+      dispatch(setLoading(true));
+      const res = await axios.post("/auth/login", input);
+      if (res.data.success) {
+        dispatch(setUser(res.data.user));
+        navigate(res.data.user.role === 'recruiter' ? '/recruiter/companies' : '/');
+        toast.success(res.data.message);
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error(err.response.data.message);
+    } finally {
+      dispatch(setLoading(false));
+    }
+  };
+  return (
+    <div>
+      <NavBar />
+      <div className="flex items-center justify-center max-w-7xl mx-auto">
+        <form
+          onSubmit={submitHandler}
+          className="w-1/2 border border-gray-200 rounded-md p-4 my-10"
+        >
+          <div className="my-2">
+            <Label>Email</Label>
+            <Input
+              type="email"
+              value={input.email}
+              name="email"
+              onChange={onChangingInput}
+              placeholder="user@gmail.com"
+            />
+          </div>
+          <div className="my-2">
+            <Label>Password</Label>
+            <div className="relative">
+              <Input
+                type={showStatus ? "text" : "password"}
+                value={input.password}
+                name="password"
+                onChange={onChangingInput}
+                placeholder="enter your password"
+              />
+              <Button
+                type="button"
+                onClick={() => setShowStatus(!showStatus)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent hover:bg-transparent p-0"
+              >
+                {showStatus ? "🙈" : "👁️"}
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <RadioGroup className="flex items-center gap-4 my-5">
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="radio"
+                  name="role"
+                  value="candidate"
+                  checked={input.role === "candidate"}
+                  onChange={onChangingInput}
+                  className="cursor-pointer"
+                />
+                <Label htmlFor="r1">Candidate</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="radio"
+                  name="role"
+                  value="recruiter"
+                  checked={input.role === "recruiter"}
+                  onChange={onChangingInput}
+                  className="cursor-pointer"
+                />
+                <Label htmlFor="r2">Recruiter</Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {loading ? (
+            <Button className="w-full my-4">
+              {" "}
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait{" "}
+            </Button>
+          ) : (
+            <Button type="submit" className="w-full my-4">
+              Login
+            </Button>
+          )}
+
+          <span className="text-sm">
+            Don't have an account?
+            <Link to="/signup" className="text-blue-600 ml-1">
+              Signup
+            </Link>
+          </span>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default Login;
