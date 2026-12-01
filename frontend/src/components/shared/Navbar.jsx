@@ -1,7 +1,7 @@
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Button } from "../ui/button";
-import { Avatar, AvatarImage } from "../ui/avatar";
-import React, { useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import React from "react";
 import { LogOut, User2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "../utils/axios";
@@ -23,19 +23,25 @@ const NavBar = () => {
       }
     } catch (error) {
       console.log(error);
-      toast.error(error.response.data.message);
+      toast.error(error?.response?.data?.message || "Logout failed");
     }
   };
+
+  const homePath = user?.role === "recruiter" ? "/recruiter/companies" : "/";
+  const userInitial = user?.fullname?.charAt(0)?.toUpperCase() || "U";
+
   return (
     <div className="bg-white">
-      <div className="flex items-center justify-between mx-auto max-w-5xl h-16">
+      <div className="flex items-center justify-between mx-auto max-w-5xl h-16 px-4">
         <div>
-          <h1 className="text-2x1 font-bold">
-            JOB<span className="text-[#FF0000]">PORTAL</span>
-          </h1>
+          <Link to={homePath}>
+            <h1 className="text-2xl font-bold">
+              JOB<span className="text-[#FF0000]">PORTAL</span>
+            </h1>
+          </Link>
         </div>
         <div className="flex items-center gap-12">
-          {user && user.role == "recruiter" ? (
+          {user && user.role === "recruiter" ? (
             <ul className="flex font-medium items-center gap-5">
               <li>
                 <Link to="/recruiter/companies">Companies</Link>
@@ -57,24 +63,26 @@ const NavBar = () => {
           {user ? (
             <Popover>
               <PopoverTrigger asChild>
-                <Avatar className="cursor-pointer">
+                <Avatar className="cursor-pointer border">
                   <AvatarImage
-                    src={user?.profile?.profilePhoto}
+                    src={user?.profile?.profilePhoto || undefined}
                     alt="profilepic"
                   />
+                  <AvatarFallback>{userInitial}</AvatarFallback>
                 </Avatar>
               </PopoverTrigger>
               <PopoverContent className="w-70">
-                <div className="">
+                <div>
                   <div className="flex items-start gap-3 py-2">
-                    <Avatar>
+                    <Avatar className="border">
                       <AvatarImage
-                        src={user?.profile?.profilePhoto}
+                        src={user?.profile?.profilePhoto || undefined}
                         alt="profilepic"
                       />
+                      <AvatarFallback>{userInitial}</AvatarFallback>
                     </Avatar>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1 text-left">
                       <h1 className="font-semibold text-sm">
                         {user?.fullname}
                       </h1>
@@ -87,7 +95,7 @@ const NavBar = () => {
                     <div className="flex w-fit items-center gap-2 cursor-pointer">
                       <User2 />
                       <Link to="/profile">
-                        <Button variant="link" className="">
+                        <Button variant="link">
                           View Profile
                         </Button>
                       </Link>

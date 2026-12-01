@@ -1,12 +1,11 @@
-import React from "react";
-import { useState } from "react";
+import React, { useState } from "react";
 import NavBar from "../shared/Navbar";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { RadioGroup } from "../ui/radio-group";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "../utils/axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -34,12 +33,12 @@ function Login() {
       const res = await axios.post("/auth/login", input);
       if (res.data.success) {
         dispatch(setUser(res.data.user));
-        navigate(res.data.user.role === 'recruiter' ? '/recruiter/companies' : '/');
+        navigate(res.data.user.role === "recruiter" ? "/recruiter/companies" : "/");
         toast.success(res.data.message);
       }
     } catch (err) {
       console.log(err);
-      toast.error(err.response.data.message);
+      toast.error(err?.response?.data?.message || "Something went wrong");
     } finally {
       dispatch(setLoading(false));
     }
@@ -50,68 +49,74 @@ function Login() {
       <div className="flex items-center justify-center max-w-7xl mx-auto">
         <form
           onSubmit={submitHandler}
-          className="w-1/2 border border-gray-200 rounded-md p-4 my-10"
+          className="w-full max-w-md border border-gray-200 rounded-md p-6 my-10 text-left"
         >
           <div className="my-2">
-            <Label>Email</Label>
+            <Label htmlFor="login-email">Email</Label>
             <Input
+              id="login-email"
               type="email"
               value={input.email}
               name="email"
               onChange={onChangingInput}
               placeholder="user@gmail.com"
+              className="mt-1"
             />
           </div>
           <div className="my-2">
-            <Label>Password</Label>
-            <div className="relative">
+            <Label htmlFor="login-password">Password</Label>
+            <div className="relative mt-1">
               <Input
+                id="login-password"
                 type={showStatus ? "text" : "password"}
                 value={input.password}
                 name="password"
                 onChange={onChangingInput}
                 placeholder="enter your password"
+                className="pr-10"
               />
-              <Button
+              <button
                 type="button"
-                onClick={() => setShowStatus(!showStatus)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent hover:bg-transparent p-0"
+                aria-label={showStatus ? "Hide password" : "Show password"}
+                onClick={() => setShowStatus((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               >
-                {showStatus ? "🙈" : "👁️"}
-              </Button>
+                {showStatus ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
           <div className="flex items-center justify-between">
             <RadioGroup className="flex items-center gap-4 my-5">
               <div className="flex items-center space-x-2">
                 <Input
+                  id="r1"
                   type="radio"
                   name="role"
                   value="candidate"
                   checked={input.role === "candidate"}
                   onChange={onChangingInput}
-                  className="cursor-pointer"
+                  className="cursor-pointer w-4 h-4"
                 />
-                <Label htmlFor="r1">Candidate</Label>
+                <Label htmlFor="r1" className="cursor-pointer">Candidate</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <Input
+                  id="r2"
                   type="radio"
                   name="role"
                   value="recruiter"
                   checked={input.role === "recruiter"}
                   onChange={onChangingInput}
-                  className="cursor-pointer"
+                  className="cursor-pointer w-4 h-4"
                 />
-                <Label htmlFor="r2">Recruiter</Label>
+                <Label htmlFor="r2" className="cursor-pointer">Recruiter</Label>
               </div>
             </RadioGroup>
           </div>
 
           {loading ? (
-            <Button className="w-full my-4">
-              {" "}
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait{" "}
+            <Button disabled className="w-full my-4">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
             </Button>
           ) : (
             <Button type="submit" className="w-full my-4">

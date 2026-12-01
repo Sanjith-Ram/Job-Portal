@@ -1,21 +1,24 @@
 import React from "react";
 import { Button } from "./ui/button";
 import { Bookmark } from "lucide-react";
-import { Avatar, AvatarImage } from "./ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Badge } from "./ui/badge";
 import { useNavigate } from "react-router-dom";
 
 const Job = ({ job }) => {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   const daysAgoFunction = (time) => {
+    if (!time) return 0;
     const created_date = new Date(time);
     const cur_date = new Date();
     const time_difference = cur_date - created_date;
-    return Math.floor(time_difference / (1000 * 24 * 60 * 60));
+    return Math.max(0, Math.floor(time_difference / (1000 * 24 * 60 * 60)));
   };
+  const companyInitial = job?.company?.name?.charAt(0)?.toUpperCase() || "C";
+
   return (
     <div className="h-full">
-      <div className="p-5 rounded-xl shadow-md bg-white border border-gray-200 flex flex-col h-full min-h-[280px] hover:shadow-lg transition">
+      <div className="p-5 rounded-xl shadow-md bg-white border border-gray-200 flex flex-col h-full min-h-[280px] hover:shadow-lg transition text-left">
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-500">
             {daysAgoFunction(job?.createdAt) === 0
@@ -30,12 +33,13 @@ const Job = ({ job }) => {
 
         <div className="flex items-center gap-2 my-3">
           <Avatar className="w-12 h-12 border">
-            <AvatarImage src={job?.company?.logo} />
+            <AvatarImage src={job?.company?.logo || undefined} />
+            <AvatarFallback>{companyInitial}</AvatarFallback>
           </Avatar>
 
           <div>
             <h1 className="font-semibold text-base">{job?.company?.name}</h1>
-            <p className="text-sm text-gray-500">India</p>
+            <p className="text-sm text-gray-500">{job?.location || "India"}</p>
           </div>
         </div>
 

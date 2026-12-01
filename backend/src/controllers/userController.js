@@ -10,19 +10,28 @@ const register = async (req, res) => {
 
     if (!fullname || !email || !phoneNumber || !password || !role) {
       return res.status(400).json({
-        message: `Please enter all the fields`,
+        message: "Please enter all the fields",
         success: false,
       });
     }
-    const file = req.file;
-    let profilePhotoUrl = "https://github.com/shadcn.png";
-    if (file) {
-      const fileUri = getDataUri(req.file);
-      const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
-      profilePhotoUrl = cloudResponse.secure_url;
+
+    const parsedPhone = Number(phoneNumber);
+    if (!Number.isFinite(parsedPhone) || parsedPhone <= 0) {
+      return res.status(400).json({
+        message: "Please enter a valid phone number.",
+        success: false,
+      });
     }
 
-    let user = await User.findOne({ email });
+    if (!["candidate", "recruiter"].includes(role)) {
+      return res.status(400).json({
+        message: "Invalid role selected.",
+        success: false,
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    let user = await User.findOne({ email: normalizedEmail });
 
     if (user) {
       return res.status(400).json({
@@ -31,12 +40,20 @@ const register = async (req, res) => {
       });
     }
 
+    const file = req.file;
+    let profilePhotoUrl = "https://github.com/shadcn.png";
+    if (file) {
+      const fileUri = getDataUri(req.file);
+      const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+      profilePhotoUrl = cloudResponse.secure_url;
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await User.create({
-      fullname,
-      email,
-      phoneNumber,
+      fullname: fullname.trim(),
+      email: normalizedEmail,
+      phoneNumber: parsedPhone,
       password: hashedPassword,
       role,
       profile: {
@@ -63,12 +80,12 @@ const login = async (req, res) => {
 
     if (!email || !password || !role) {
       return res.status(400).json({
-        message: `Please enter all the fields`,
+        message: "Please enter all the fields",
         success: false,
       });
     }
 
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user) {
       return res.status(400).json({
@@ -95,7 +112,7 @@ const login = async (req, res) => {
     const tokenData = {
       userId: user._id,
     };
-    const token = await jwt.sign(tokenData, process.env.SECRET_KEY, {
+    const token = jwt.sign(tokenData, process.env.SECRET_KEY, {
       expiresIn: "1d",
     });
 
@@ -131,10 +148,17 @@ const login = async (req, res) => {
 
 const logout = async (req, res) => {
   try {
-    return res.status(200).cookie("token", "", { maxAge: 0 }).json({
-      message: "Logged out successfully.",
-      success: true,
-    });
+    return res
+      .status(200)
+      .cookie("token", "", {
+        maxAge: 0,
+        httpOnly: true,
+        sameSite: "strict",
+      })
+      .json({
+        message: "Logged out successfully.",
+        success: true,
+      });
   } catch (err) {
     console.log(err);
     return res.status(500).json({
@@ -157,14 +181,17 @@ const updateProfilePic = async (req, res) => {
     }
 
     const file = req.file;
-    let cloudResponse;
-
-    if (file) {
-      const fileUri = getDataUri(file);
-      cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+    if (!file) {
+      return res.status(400).json({
+        message: "Please select an image file.",
+        success: false,
+      });
     }
 
-    if (cloudResponse) {
+    const fileUri = getDataUri(file);
+    const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+
+    if (cloudResponse?.secure_url) {
       user.profile.profilePhoto = cloudResponse.secure_url;
     }
 
@@ -196,9 +223,42 @@ const updateProfilePic = async (req, res) => {
 const updateProfile = async (req, res) => {
   try {
     const { fullname, email, phoneNumber, bio, skills } = req.body;
+    const userId = req.id;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found.",
+        success: false,
+      });
+    }
+
+    if (email) {
+      const normalizedEmail = email.trim().toLowerCase();
+      const existingUser = await User.findOne({
+        email: normalizedEmail,
+        _id: { $ne: userId },
+      });
+      if (existingUser) {
+        return res.status(400).json({
+          message: "Email is already in use.",
+          success: false,
+        });
+      }
+      user.email = normalizedEmail;
+    }
+
+    if (phoneNumber !== undefined && phoneNumber !== "") {
+      const parsedPhone = Number(phoneNumber);
+      if (!Number.isFinite(parsedPhone) || parsedPhone <= 0) {
+        return res.status(400).json({
+          message: "Please enter a valid phone number.",
+          success: false,
+        });
+      }
+      user.phoneNumber = parsedPhone;
+    }
 
     const file = req.file;
-
     let cloudResponse;
     if (file) {
       const fileUri = getDataUri(file);
@@ -207,37 +267,21 @@ const updateProfile = async (req, res) => {
       });
     }
 
-    let skillsArray;
-    if (skills) {
-      skillsArray = skills.split(",");
-    }
-    const userId = req.id;
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(400).json({
-        message: "User not found.",
-        success: false,
-      });
-    }
     if (fullname) {
-      user.fullname = fullname;
+      user.fullname = fullname.trim();
     }
-    if (email) {
-      user.email = email;
-    }
-    if (phoneNumber) {
-      user.phoneNumber = phoneNumber;
-    }
-    if (bio) {
+    if (bio !== undefined) {
       user.profile.bio = bio;
     }
-    if (skills) {
-      user.profile.skills = skillsArray;
+    if (skills !== undefined) {
+      user.profile.skills = skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
     if (cloudResponse) {
       user.profile.resume = cloudResponse.secure_url;
       user.profile.resumeOriginalName = file.originalname;
-      console.log(cloudResponse);
     }
     await user.save();
 

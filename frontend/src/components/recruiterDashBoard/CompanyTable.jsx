@@ -13,10 +13,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Briefcase, Edit2, MoreHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const CompanyTable = ({ searchCompany , companies }) => {
+const CompanyTable = ({ searchCompany, companies = [] }) => {
   const navigate = useNavigate();
   const filteredCompanies = companies.filter((company) =>
-    company.name.toLowerCase().includes(searchCompany.toLowerCase()),
+    company?.name?.toLowerCase().includes(searchCompany.toLowerCase()),
   );
   return (
     <div>
@@ -54,7 +54,7 @@ const CompanyTable = ({ searchCompany , companies }) => {
                 </TableCell>
                 <TableCell className="text-center">{each.name}</TableCell>
                 <TableCell className="text-center">
-                  {each.createdAt.split("T")[0]}
+                  {each?.createdAt?.split("T")[0]}
                 </TableCell>
                 <TableCell className="text-right cursor-pointer">
                   <Popover>

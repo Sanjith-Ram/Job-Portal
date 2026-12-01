@@ -10,16 +10,22 @@ const authenticate = async (req, res, next) => {
         success: false,
       });
     }
-    const decode = await jwt.verify(jsonToken, process.env.SECRET_KEY);
+    const decode = jwt.verify(jsonToken, process.env.SECRET_KEY);
     if (!decode) {
       return res.status(401).json({
         message: "Invalid token",
         success: false,
       });
     }
-    const user = await User.findById(decode.userId).select('role')
+    const user = await User.findById(decode.userId).select("role");
+    if (!user) {
+      return res.status(401).json({
+        message: "User not found",
+        success: false,
+      });
+    }
     req.id = decode.userId;
-    req.role = user.role
+    req.role = user.role;
     next();
   } catch (err) {
     console.log(err);
@@ -32,9 +38,9 @@ const authenticate = async (req, res, next) => {
 
 const authorize = (...roles) => (req, res, next) => {
   if (!roles.includes(req.role)) {
-    return res.status(403).json({ message: "Access denied", success: false })
+    return res.status(403).json({ message: "Access denied", success: false });
   }
-  next()
-}
+  next();
+};
 
-module.exports = {authenticate,authorize};
+module.exports = { authenticate, authorize };

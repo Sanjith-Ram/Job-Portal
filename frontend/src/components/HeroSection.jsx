@@ -10,7 +10,8 @@ const HeroSection = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const searchHandler = () => {
+  const searchHandler = (e) => {
+    e.preventDefault();
     dispatch(setSearchQuery(query));
     navigate("/browse");
   };
@@ -29,7 +30,10 @@ const HeroSection = () => {
           Lorem ipsum dolor sit amet consectetur adipisicing elit. Aliquid
           aspernatur temporibus nihil tempora dolor!
         </p>
-        <div className="flex w-[40%] shadow-lg border border-gray-200 pl-3 rounded-full items-center gap-4 mx-auto">
+        <form
+          onSubmit={searchHandler}
+          className="flex w-[40%] shadow-lg border border-gray-200 pl-3 rounded-full items-center gap-4 mx-auto"
+        >
           <input
             type="text"
             placeholder="Find your dream jobs"
@@ -38,12 +42,12 @@ const HeroSection = () => {
             className="outline-none border-none w-full"
           />
           <Button
-            onClick={searchHandler}
+            type="submit"
             className="rounded-r-full bg-[#6A38C2]"
           >
             <Search className="h-5 w-5" />
           </Button>
-        </div>
+        </form>
       </div>
     </div>
   );

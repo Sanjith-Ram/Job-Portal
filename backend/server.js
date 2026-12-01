@@ -1,21 +1,33 @@
 const express = require("express");
-const app = express();
-const connectDB = require("./src/config/db");
+const dotenv = require("dotenv");
+dotenv.config();
 
+const connectDB = require("./src/config/db");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
-const dotenv = require("dotenv");
+
+const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-dotenv.config({});
+// const cors_options = {
+//   origin: "http://localhost:5173",
+//   credentials: true,
+// };
+// app.use(cors(cors_options));
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 const cors_options = {
-  origin: "http://localhost:5173",
+  origin: allowedOrigins,
   credentials: true,
 };
+
 app.use(cors(cors_options));
 
 const userRoutes = require("./src/routes/userRoutes");
@@ -30,7 +42,16 @@ app.use("/api/job", jobRoutes);
 const applicationRoutes = require("./src/routes/applicationRoutes");
 app.use("/api/application", applicationRoutes);
 
-app.listen(3000, () => {
+// const PORT = process.env.PORT || 3000;
+
+// app.listen(PORT, () => {
+//   connectDB();
+//   console.log(`server started at port ${PORT}`);
+// });
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
   connectDB();
-  console.log("server started at port 3000");
+  console.log(`Server started on port ${PORT}`);
 });

@@ -11,86 +11,31 @@ import {
 } from "../components/ui/table";
 import React, { useEffect, useState } from "react";
 
-// const appliedJobs = [
-//   {
-//     _id: "1",
-//     title: "Frontend Developer",
-//     company: "Google",
-//     location: "Bangalore, India",
-//     jobType: "Full-time",
-//     salary: 18,
-//     positions: 3,
-//     description: "Build modern user interfaces using React and Tailwind CSS.",
-//     createdAt: "2026-03-03T10:15:00.000Z",
-//     status: "rejected",
-//   },
-//   {
-//     _id: "2",
-//     title: "Backend Developer",
-//     company: "Amazon",
-//     location: "Hyderabad, India",
-//     jobType: "Full-time",
-//     salary: 20,
-//     positions: 2,
-//     description: "Develop scalable APIs using Node.js and Express.",
-//     createdAt: "2026-03-03T10:15:00.000Z",
-//     status: "pending",
-//   },
-//   {
-//     _id: "3",
-//     title: "Full Stack Developer",
-//     company: "Microsoft",
-//     location: "Pune, India",
-//     jobType: "Full-time",
-//     salary: 22,
-//     positions: 4,
-//     description: "Work with React, Node.js, MongoDB to build full-stack apps.",
-//     createdAt: "2026-03-03T10:15:00.000Z",
-//     status: "shortlisted",
-//   },
-//   {
-//     _id: "4",
-//     title: "UI/UX Designer",
-//     company: "Adobe",
-//     location: "Remote",
-//     jobType: "Contract",
-//     salary: 15,
-//     positions: 1,
-//     description: "Design intuitive user experiences for web applications.",
-//     createdAt: "2026-03-03T10:15:00.000Z",
-//     status: "rejected",
-//   },
-//   {
-//     _id: "5",
-//     title: "DevOps Engineer",
-//     company: "Netflix",
-//     location: "Remote",
-//     jobType: "Full-time",
-//     salary: 25,
-//     positions: 2,
-//     description: "Manage CI/CD pipelines and cloud infrastructure.",
-//     createdAt: "2026-03-03T10:15:00.000Z",
-//     status: "rejected",
-//   },
-// ];
-
 const AppliedJobsTable = () => {
-  const [appliedJobs,setAppliedJobs] = useState([])
+  const [appliedJobs, setAppliedJobs] = useState([]);
 
-  useEffect(()=>{
-    const fetchJobs = async ()=>{
-      const response = await axios.get('/application/get')
-      if(response.data.success){
-        setAppliedJobs(response.data.applications)
+  useEffect(() => {
+    let ignore = false;
+    const fetchJobs = async () => {
+      try {
+        const response = await axios.get("/application/get");
+        if (!ignore && response.data.success) {
+          setAppliedJobs(response.data.applications);
+        }
+      } catch (err) {
+        console.log(err);
       }
-    }
-    fetchJobs()
-  },[])
-  console.log(appliedJobs)
+    };
+    fetchJobs();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   return (
     <div>
       <Table>
-        <TableCaption>your jobs</TableCaption>
+        <TableCaption>Your applied jobs</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead className="text-center">Date</TableHead>
@@ -101,14 +46,24 @@ const AppliedJobsTable = () => {
         </TableHeader>
         <TableBody>
           {appliedJobs.length === 0 ? (
-            <span>You haven't applied any job yet.</span>
+            <TableRow>
+              <TableCell colSpan={4} className="text-center py-5 text-gray-500">
+                You haven't applied to any job yet.
+              </TableCell>
+            </TableRow>
           ) : (
             appliedJobs.map((each) => (
               <TableRow key={each._id}>
-                <TableCell>{each?.createdAt?.split("T")[0]}</TableCell>
-                <TableCell>{each?.job?.title}</TableCell>
-                <TableCell>{each?.job?.company?.name}</TableCell>
-                <TableCell>
+                <TableCell className="text-center">
+                  {each?.createdAt?.split("T")[0]}
+                </TableCell>
+                <TableCell className="text-center">
+                  {each?.job?.title || "N/A"}
+                </TableCell>
+                <TableCell className="text-center">
+                  {each?.job?.company?.name || "N/A"}
+                </TableCell>
+                <TableCell className="text-center">
                   <Badge
                     className={
                       each.status === "rejected"
@@ -118,7 +73,7 @@ const AppliedJobsTable = () => {
                           : "bg-green-400"
                     }
                   >
-                    {each.status.toUpperCase()}
+                    {each?.status?.toUpperCase()}
                   </Badge>
                 </TableCell>
               </TableRow>

@@ -21,10 +21,11 @@ const CompanySetUp = () => {
   });
   
   useEffect(() => {
+    let ignore = false;
     const fetchCompany = async () => {
       try {
         const res = await axios.get(`/company/get/${params.id}`);
-        if (res.data.success) {
+        if (!ignore && res.data.success) {
           setInput({
             name: res.data.company.name || "",
             description: res.data.company.description || "",
@@ -39,13 +40,16 @@ const CompanySetUp = () => {
     };
 
     fetchCompany();
+    return () => {
+      ignore = true;
+    };
   }, [params.id]);
 
   const changeEventHandler = (e) => {
     setInput({ ...input, [e.target.name]: e.target.value });
   };
   const changeFileHandler = (e) => {
-    const file = e.target.files?.[0];
+    const file = e.target.files?.[0] || null;
     setInput({ ...input, file });
   };
   const submitHandler = async (e) => {
@@ -72,7 +76,7 @@ const CompanySetUp = () => {
       }
     } catch (error) {
       console.log(error);
-      toast.error(error.response?.data?.message);
+      toast.error(error?.response?.data?.message || "Failed to update company");
     } finally {
       setLoading(false);
     }
@@ -80,7 +84,7 @@ const CompanySetUp = () => {
   return (
     <div>
       <NavBar />
-      <div className="max-w-xl mx-auto my-10">
+      <div className="max-w-xl mx-auto my-10 px-4 text-left">
         <form onSubmit={submitHandler}>
           <div className="flex items-center gap-5 p-8">
             <Button
@@ -96,54 +100,63 @@ const CompanySetUp = () => {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Company Name</Label>
+              <Label htmlFor="company-name">Company Name</Label>
               <Input
+                id="company-name"
                 type="text"
                 name="name"
                 value={input.name}
                 onChange={changeEventHandler}
+                className="mt-1"
               />
             </div>
             <div>
-              <Label>Description</Label>
+              <Label htmlFor="company-description">Description</Label>
               <Input
+                id="company-description"
                 type="text"
                 name="description"
                 value={input.description}
                 onChange={changeEventHandler}
+                className="mt-1"
               />
             </div>
             <div>
-              <Label>Website</Label>
+              <Label htmlFor="company-website">Website</Label>
               <Input
+                id="company-website"
                 type="text"
                 name="website"
                 value={input.website}
                 onChange={changeEventHandler}
+                className="mt-1"
               />
             </div>
             <div>
-              <Label>Location</Label>
+              <Label htmlFor="company-location">Location</Label>
               <Input
+                id="company-location"
                 type="text"
                 name="location"
                 value={input.location}
                 onChange={changeEventHandler}
+                className="mt-1"
               />
             </div>
             <div>
-              <Label>Logo</Label>
+              <Label htmlFor="company-logo">Logo</Label>
               <Input
+                id="company-logo"
                 type="file"
                 accept="image/*"
                 onChange={changeFileHandler}
+                className="mt-1"
               />
             </div>
           </div>
           {loading ? (
-            <Button className="w-full my-4">
-              {" "}
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait{" "}
+            <Button disabled className="w-full my-4">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
             </Button>
           ) : (
             <Button type="submit" className="w-full my-4">
